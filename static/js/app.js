@@ -59,7 +59,17 @@ function bindAll() {
   const textInput = document.getElementById('textInput');
   textInput.addEventListener('input', () => {
     const wc = countWords(textInput.value);
-    document.getElementById('inputWordCount').textContent = `${wc} word${wc !== 1 ? 's' : ''}`;
+    const countEl = document.getElementById('inputWordCount');
+    if (wc === 0) {
+      countEl.textContent = '0 words (min 30)';
+      countEl.style.color = '';
+    } else if (wc < 30) {
+      countEl.textContent = `${wc} / 30 words min`;
+      countEl.style.color = '#f59e0b';
+    } else {
+      countEl.textContent = `${wc} words (ready)`;
+      countEl.style.color = '#10b981';
+    }
   });
 
   // Length selectors — text
@@ -86,7 +96,9 @@ function bindAll() {
   // Clear text
   document.getElementById('clearTextBtn').addEventListener('click', () => {
     document.getElementById('textInput').value = '';
-    document.getElementById('inputWordCount').textContent = '0 words';
+    const countEl = document.getElementById('inputWordCount');
+    countEl.textContent = '0 words (min 30)';
+    countEl.style.color = '';
     document.getElementById('textOutputPanel').style.display = 'none';
   });
 

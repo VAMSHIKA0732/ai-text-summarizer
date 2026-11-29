@@ -78,7 +78,7 @@ def summarize_text():
             return jsonify({'error': 'Text is required'}), 400
 
         if len(text.split()) < 30:
-            return jsonify({'error': 'Text is too short. Please provide at least 30 words for meaningful summarization.'}), 400
+            return jsonify({'error': 'Please provide at least 30 words for meaningful summarization.'}), 400
 
         if length not in ['short', 'medium', 'long']:
             length = 'medium'
@@ -136,8 +136,8 @@ def summarize_document():
         # Save and extract text from document
         filename, text = doc_handler.process_file(file)
 
-        if not text or len(text.strip()) < 50:
-            return jsonify({'error': 'Could not extract enough text from the document. Please check the file content.'}), 400
+        if not text or len(text.split()) < 30:
+            return jsonify({'error': 'Could not extract enough text from the document. Please provide at least 30 words.'}), 400
 
         logger.info(f"Summarizing document: {filename} | length={length} | words={len(text.split())}")
 

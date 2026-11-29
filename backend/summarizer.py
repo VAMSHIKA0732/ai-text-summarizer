@@ -1,40 +1,42 @@
 """
 AI Summarization Engine
 Uses Hugging Face Transformers (BART) for abstractive summarization,
-with NLTK-based extractive fallback for very long documents.
+with intelligent extractive summarization for CPU/fallback and variable length text.
 """
 
 import logging
 import math
 import re
-import nltk
-from nltk.tokenize import sent_tokenize
 
 logger = logging.getLogger(__name__)
 
-# Download required NLTK data on first run
-def _ensure_nltk():
-    for pkg in ['punkt', 'punkt_tab', 'stopwords']:
-        try:
-            nltk.data.find(f'tokenizers/{pkg}' if 'punkt' in pkg else f'corpora/{pkg}')
-        except LookupError:
-            nltk.download(pkg, quiet=True)
+# Safe sentence tokenizer with regex fallback
+def split_sentences(text: str) -> list:
+    try:
+        import nltk
+        from nltk.tokenize import sent_tokenize
+        sents = sent_tokenize(text)
+        if sents:
+            return sents
+    except Exception:
+        pass
+    # Reliable regex sentence splitter fallback
+    sents = re.split(r'(?<=[.!?])\s+', text.strip())
+    return [s.strip() for s in sents if s.strip()]
 
-_ensure_nltk()
 
-# ─── Summary length presets ──────────────────────────────────────────────────
-LENGTH_PRESETS = {
-    'short':  {'max_length': 80,  'min_length': 30},
-    'medium': {'max_length': 150, 'min_length': 60},
-    'long':   {'max_length': 280, 'min_length': 100},
+# ─── Summary length presets & ratios ──────────────────────────────────────────
+LENGTH_CONFIG = {
+    'short':  {'max_length': 80,  'min_length': 20, 'ratio': 0.35},
+    'medium': {'max_length': 150, 'min_length': 40, 'ratio': 0.55},
+    'long':   {'max_length': 280, 'min_length': 80, 'ratio': 0.75},
 }
 
-# BART can handle at most ~1024 tokens (~750 words). We chunk longer text.
 BART_MAX_WORDS = 700
 
 
 class TextSummarizer:
-    """Wraps a Hugging Face summarization pipeline with chunking support."""
+    """Wraps Hugging Face summarization pipeline with dynamic scaling and extractive fallback."""
 
     def __init__(self):
         self.pipeline = None
@@ -45,35 +47,39 @@ class TextSummarizer:
     def _load_model(self):
         try:
             from transformers import pipeline
-            logger.info("Loading facebook/bart-large-cnn … (first run may take a few minutes)")
+            logger.info("Attempting to load facebook/bart-large-cnn ...")
             self.pipeline = pipeline(
                 'summarization',
                 model='facebook/bart-large-cnn',
-                device=-1          # CPU; change to 0 for GPU
+                device=-1  # CPU
             )
             self.model_loaded = True
             logger.info("BART model loaded successfully.")
         except Exception as e:
-            logger.warning(f"Could not load BART model: {e}. Falling back to extractive summarizer.")
+            logger.warning(f"BART model not loaded ({e}). Using optimized extractive summarizer.")
             self.pipeline = None
             self.model_loaded = False
 
     # --------------------------------------------------------------- public
     def summarize(self, text: str, length: str = 'medium') -> dict:
         """
-        Summarize *text* and return a result dict with metadata.
+        Summarize *text* (minimum 30 words) and return result with metadata.
         """
         cleaned = self._clean_text(text)
         words_in = len(cleaned.split())
-        preset = LENGTH_PRESETS.get(length, LENGTH_PRESETS['medium'])
+        config = LENGTH_CONFIG.get(length, LENGTH_CONFIG['medium'])
 
         if self.pipeline and self.model_loaded:
-            summary = self._bart_summarize(cleaned, preset)
+            summary = self._bart_summarize(cleaned, config, length)
         else:
-            summary = self._extractive_summarize(cleaned, preset)
+            summary = self._extractive_summarize(cleaned, config, length)
 
         words_out = len(summary.split())
         reduction = round((1 - words_out / max(words_in, 1)) * 100, 1)
+
+        # Safety: ensure non-negative reduction
+        if reduction < 0:
+            reduction = 0.0
 
         return {
             'summary': summary,
@@ -83,81 +89,124 @@ class TextSummarizer:
         }
 
     # ---------------------------------------------------------- BART helpers
-    def _bart_summarize(self, text: str, preset: dict) -> str:
-        """Chunk-aware BART summarization."""
+    def _bart_summarize(self, text: str, config: dict, length_opt: str) -> str:
+        """Dynamic length-aware BART summarization."""
         words = text.split()
         if len(words) <= BART_MAX_WORDS:
-            return self._run_bart(text, preset)
+            return self._run_bart(text, config, len(words))
 
-        # Split into chunks, summarize each, then summarize the concat
+        # Split into chunks for large documents
         chunks = self._split_into_chunks(text, BART_MAX_WORDS)
-        chunk_summaries = [self._run_bart(c, {'max_length': 120, 'min_length': 40}) for c in chunks]
+        chunk_summaries = [self._run_bart(c, {'max_length': 100, 'min_length': 30, 'ratio': 0.5}, len(c.split())) for c in chunks]
         combined = ' '.join(chunk_summaries)
 
-        # Final summary of combined chunk summaries
         if len(combined.split()) > BART_MAX_WORDS:
             combined = ' '.join(combined.split()[:BART_MAX_WORDS])
-        return self._run_bart(combined, preset)
+        return self._run_bart(combined, config, len(combined.split()))
 
-    def _run_bart(self, text: str, preset: dict) -> str:
+    def _run_bart(self, text: str, config: dict, word_count: int) -> str:
         try:
+            # Dynamically bound target length according to input size
+            ratio = config.get('ratio', 0.55)
+            target_max = max(18, min(config['max_length'], int(word_count * ratio)))
+            target_min = max(8, min(config['min_length'], int(target_max * 0.45)))
+            if target_min >= target_max:
+                target_min = max(5, target_max - 5)
+
             result = self.pipeline(
                 text,
-                max_length=preset['max_length'],
-                min_length=preset['min_length'],
+                max_length=target_max,
+                min_length=target_min,
                 do_sample=False,
                 truncation=True,
             )
             return result[0]['summary_text'].strip()
         except Exception as e:
             logger.error(f"BART inference error: {e}")
-            return self._extractive_summarize(text, preset)
+            return self._extractive_summarize(text, config)
 
-    # ----------------------------------------------------- Extractive fallback
-    def _extractive_summarize(self, text: str, preset: dict) -> str:
-        """Simple TF-IDF-inspired extractive summarization."""
+    # ----------------------------------------------------- Extractive engine
+    def _extractive_summarize(self, text: str, config: dict, length_opt: str = 'medium') -> str:
+        """
+        TF-IDF sentence ranking with proportional selection.
+        Works effectively on text ranging from 30 words to thousands of words.
+        """
         from collections import Counter
-        from nltk.corpus import stopwords
 
         try:
+            from nltk.corpus import stopwords
             stop_words = set(stopwords.words('english'))
         except Exception:
-            stop_words = set()
+            stop_words = {
+                'the', 'is', 'in', 'at', 'of', 'on', 'and', 'a', 'an', 'to', 'it', 'for',
+                'with', 'as', 'by', 'that', 'this', 'are', 'was', 'were', 'be', 'from',
+                'or', 'but', 'not', 'have', 'has', 'had', 'which', 'its', 'their', 'they'
+            }
 
-        sentences = sent_tokenize(text)
+        sentences = split_sentences(text)
         if not sentences:
-            return text[:500]
+            return text[:400]
 
-        # Word frequencies (excluding stop-words)
-        words = re.findall(r'\b[a-zA-Z]{3,}\b', text.lower())
-        freq = Counter(w for w in words if w not in stop_words)
-        if not freq:
-            return ' '.join(sentences[:3])
+        total_words = len(text.split())
+        ratio = config.get('ratio', 0.55)
 
-        max_freq = max(freq.values())
-        freq = {w: v / max_freq for w, v in freq.items()}
+        # Word frequency analysis
+        all_words = re.findall(r'\b[a-zA-Z]{3,}\b', text.lower())
+        filtered_words = [w for w in all_words if w not in stop_words]
+        freq = Counter(filtered_words)
 
-        # Score each sentence
+        if freq:
+            max_freq = max(freq.values())
+            weights = {w: v / max_freq for w, v in freq.items()}
+        else:
+            weights = {}
+
+        # Sentence scoring based on word significance + position boost
         scores = {}
-        for sent in sentences:
+        for idx, sent in enumerate(sentences):
             sent_words = re.findall(r'\b[a-zA-Z]{3,}\b', sent.lower())
-            scores[sent] = sum(freq.get(w, 0) for w in sent_words)
+            if not sent_words:
+                scores[sent] = 0
+                continue
+            base_score = sum(weights.get(w, 0.1) for w in sent_words) / math.sqrt(len(sent_words))
+            # First and last sentences generally carry higher semantic weight
+            position_bonus = 1.2 if (idx == 0 or idx == len(sentences) - 1) else 1.0
+            scores[sent] = base_score * position_bonus
 
-        # Pick top sentences (preserve original order)
-        target_words = preset['max_length']
+        # Determine target sentences and words
+        num_sentences = len(sentences)
+        if num_sentences <= 1:
+            # Single long sentence: extract key clause if lengthy
+            words = sentences[0].split()
+            if len(words) > 35:
+                # Truncate at natural clause punctuation (comma/semicolon)
+                parts = re.split(r'[,;]\s+', sentences[0])
+                if len(parts) >= 2:
+                    return ', '.join(parts[:max(1, len(parts)-1)]) + '.'
+            return sentences[0]
+
+        # Ensure summary selects fewer sentences than original
+        max_sents = max(1, min(num_sentences - 1, math.ceil(num_sentences * ratio)))
+        target_words = max(15, min(config['max_length'], int(total_words * ratio)))
+
         ranked = sorted(sentences, key=lambda s: scores.get(s, 0), reverse=True)
 
-        selected, word_count = [], 0
+        selected, current_words = [], 0
         for sent in ranked:
             wc = len(sent.split())
-            if word_count + wc > target_words * 1.3:
+            if len(selected) >= max_sents:
+                break
+            if selected and (current_words + wc > target_words * 1.25):
                 break
             selected.append(sent)
-            word_count += wc
+            current_words += wc
 
-        # Restore original order
+        if not selected:
+            selected = [ranked[0]]
+
+        # Preserve natural chronological sentence order
         ordered = [s for s in sentences if s in selected]
-        return ' '.join(ordered) if ordered else sentences[0]
+        return ' '.join(ordered)
 
     # ---------------------------------------------------------------- utils
     @staticmethod
@@ -172,7 +221,7 @@ class TextSummarizer:
     @staticmethod
     def _split_into_chunks(text: str, max_words: int) -> list:
         """Split text into sentence-aware chunks of at most *max_words* words."""
-        sentences = sent_tokenize(text)
+        sentences = split_sentences(text)
         chunks, current, count = [], [], 0
         for sent in sentences:
             wc = len(sent.split())
