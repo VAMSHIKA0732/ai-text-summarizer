@@ -1,7 +1,8 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+transformers>=4.40.0
 flask==3.0.3
 flask-cors==4.0.1
-transformers==4.41.2
-torch==2.3.1
 sentencepiece==0.2.0
 nltk==3.8.1
 PyPDF2==3.0.1
