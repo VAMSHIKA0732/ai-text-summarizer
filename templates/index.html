@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Text Summarizer | Internship Project</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+  <!-- App CSS -->
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════ NAVBAR ════════════════════════════════ -->
+<nav class="navbar" id="navbar">
+  <div class="nav-container">
+    <a href="#home" class="nav-brand" onclick="showSection('home')">
+      <div class="brand-icon"><i class="fas fa-brain"></i></div>
+      <span class="brand-text">AI<span class="brand-accent">Summarizer</span></span>
+    </a>
+
+    <ul class="nav-links" id="navLinks">
+      <li><a href="#" class="nav-link active" data-section="home"      onclick="showSection('home');      setActiveNav(this)"><i class="fas fa-home"></i> Home</a></li>
+      <li><a href="#" class="nav-link"         data-section="text"      onclick="showSection('text');      setActiveNav(this)"><i class="fas fa-align-left"></i> Text</a></li>
+      <li><a href="#" class="nav-link"         data-section="document"  onclick="showSection('document');  setActiveNav(this)"><i class="fas fa-file-alt"></i> Document</a></li>
+      <li><a href="#" class="nav-link"         data-section="history"   onclick="showSection('history');   setActiveNav(this)"><i class="fas fa-history"></i> History</a></li>
+      <li><a href="#" class="nav-link"         data-section="about"     onclick="showSection('about');     setActiveNav(this)"><i class="fas fa-info-circle"></i> About</a></li>
+    </ul>
+
+    <div class="nav-actions">
+      <button class="theme-toggle" id="themeToggle" title="Toggle Dark Mode">
+        <i class="fas fa-moon" id="themeIcon"></i>
+      </button>
+      <button class="nav-mobile-toggle" id="mobileToggle"><i class="fas fa-bars"></i></button>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════ MAIN CONTENT ══════════════════════════════ -->
+<main class="main-content">
+
+  <!-- ─────────────────── HOME / DASHBOARD ─────────────────── -->
+  <section id="home" class="page-section active">
+
+    <!-- Hero -->
+    <div class="hero">
+      <div class="hero-badge"><i class="fas fa-sparkles"></i> Powered by BART AI</div>
+      <h1 class="hero-title">AI-Powered<br><span class="gradient-text">Text Summarizer</span></h1>
+      <p class="hero-subtitle">Transform lengthy content into clear, concise summaries using AI.</p>
+      <div class="hero-actions">
+        <button class="btn btn-primary btn-lg" onclick="showSection('text'); setActiveNav(document.querySelector('[data-section=text]'))">
+          <i class="fas fa-align-left"></i> Summarize Text
+        </button>
+        <button class="btn btn-outline btn-lg" onclick="showSection('document'); setActiveNav(document.querySelector('[data-section=document]'))">
+          <i class="fas fa-file-upload"></i> Upload Document
+        </button>
+      </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon purple"><i class="fas fa-brain"></i></div>
+        <div class="stat-info">
+          <span class="stat-value" id="statTotal">0</span>
+          <span class="stat-label">Total Summaries</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon blue"><i class="fas fa-file-alt"></i></div>
+        <div class="stat-info">
+          <span class="stat-value" id="statDocs">0</span>
+          <span class="stat-label">Documents Processed</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green"><i class="fas fa-compress-alt"></i></div>
+        <div class="stat-info">
+          <span class="stat-value" id="statReduction">—</span>
+          <span class="stat-label">Avg. Reduction</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon orange"><i class="fas fa-bolt"></i></div>
+        <div class="stat-info">
+          <span class="stat-value" id="modelStatus">Loading…</span>
+          <span class="stat-label">AI Model Status</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feature Cards -->
+    <div class="features-grid">
+      <div class="feature-card" onclick="showSection('text'); setActiveNav(document.querySelector('[data-section=text]'))">
+        <div class="feature-icon"><i class="fas fa-align-left"></i></div>
+        <h3>Text Summarization</h3>
+        <p>Paste any article, essay, or long-form content and get an instant AI-generated summary.</p>
+        <span class="feature-link">Try it <i class="fas fa-arrow-right"></i></span>
+      </div>
+      <div class="feature-card" onclick="showSection('document'); setActiveNav(document.querySelector('[data-section=document]'))">
+        <div class="feature-icon"><i class="fas fa-file-pdf"></i></div>
+        <h3>Document Summarizer</h3>
+        <p>Upload PDF or DOCX files. Our AI extracts and summarizes the content automatically.</p>
+        <span class="feature-link">Try it <i class="fas fa-arrow-right"></i></span>
+      </div>
+      <div class="feature-card" onclick="showSection('history'); setActiveNav(document.querySelector('[data-section=history]'))">
+        <div class="feature-icon"><i class="fas fa-history"></i></div>
+        <h3>Summary History</h3>
+        <p>All your summaries are saved. Access, copy, or delete them anytime from history.</p>
+        <span class="feature-link">View History <i class="fas fa-arrow-right"></i></span>
+      </div>
+    </div>
+
+    <!-- How It Works -->
+    <div class="card how-it-works">
+      <h2 class="section-title"><i class="fas fa-cogs"></i> How It Works</h2>
+      <div class="steps-grid">
+        <div class="step"><div class="step-num">1</div><i class="fas fa-paste step-icon"></i><h4>Paste or Upload</h4><p>Add your text or upload a document file (PDF / DOCX).</p></div>
+        <div class="step-arrow"><i class="fas fa-chevron-right"></i></div>
+        <div class="step"><div class="step-num">2</div><i class="fas fa-brain step-icon"></i><h4>AI Processing</h4><p>BART model reads and understands the full context.</p></div>
+        <div class="step-arrow"><i class="fas fa-chevron-right"></i></div>
+        <div class="step"><div class="step-num">3</div><i class="fas fa-magic step-icon"></i><h4>Get Summary</h4><p>Receive a clean, concise, grammatically correct summary.</p></div>
+        <div class="step-arrow"><i class="fas fa-chevron-right"></i></div>
+        <div class="step"><div class="step-num">4</div><i class="fas fa-download step-icon"></i><h4>Copy / Download</h4><p>Copy to clipboard or download as a TXT file instantly.</p></div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ─────────────────── TEXT SUMMARIZER ─────────────────── -->
+  <section id="text" class="page-section">
+    <div class="page-header">
+      <h2><i class="fas fa-align-left"></i> Text Summarizer</h2>
+      <p>Paste your text below and choose a summary length.</p>
+    </div>
+
+    <div class="summarizer-layout">
+      <!-- Input Panel -->
+      <div class="card input-panel">
+        <div class="panel-header">
+          <span><i class="fas fa-edit"></i> Input Text</span>
+          <span class="word-count" id="inputWordCount">0 words</span>
+        </div>
+        <textarea id="textInput" class="text-area" placeholder="Paste your article, essay, or any lengthy text here… (minimum 30 words)"></textarea>
+
+        <div class="controls-row">
+          <div class="length-selector">
+            <label><i class="fas fa-ruler"></i> Summary Length:</label>
+            <div class="length-btns">
+              <button class="length-btn" data-length="short">Short</button>
+              <button class="length-btn active" data-length="medium">Medium</button>
+              <button class="length-btn" data-length="long">Long</button>
+            </div>
+          </div>
+          <div class="action-btns">
+            <button class="btn btn-secondary" id="clearTextBtn"><i class="fas fa-times"></i> Clear</button>
+            <button class="btn btn-primary" id="summarizeTextBtn"><i class="fas fa-magic"></i> Summarize</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Output Panel -->
+      <div class="card output-panel" id="textOutputPanel" style="display:none">
+        <div class="panel-header">
+          <span><i class="fas fa-check-circle"></i> AI Summary</span>
+          <div class="output-actions">
+            <button class="icon-btn" id="copyTextBtn" title="Copy to clipboard"><i class="fas fa-copy"></i></button>
+            <button class="icon-btn" id="downloadTextBtn" title="Download as TXT"><i class="fas fa-download"></i></button>
+          </div>
+        </div>
+
+        <div class="summary-text" id="textSummaryOutput"></div>
+
+        <div class="stats-row">
+          <div class="stat-pill"><i class="fas fa-file-word"></i> Original: <strong id="textOrigWords">—</strong> words</div>
+          <div class="stat-pill"><i class="fas fa-compress-alt"></i> Summary: <strong id="textSumWords">—</strong> words</div>
+          <div class="stat-pill reduction"><i class="fas fa-chart-pie"></i> Reduced by <strong id="textReduction">—</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="textLoading" style="display:none">
+      <div class="loader-card">
+        <div class="spinner"></div>
+        <p>AI is processing your text…</p>
+        <small>This may take a moment on first run</small>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────── DOCUMENT SUMMARIZER ─────────────────── -->
+  <section id="document" class="page-section">
+    <div class="page-header">
+      <h2><i class="fas fa-file-alt"></i> Document Summarizer</h2>
+      <p>Upload a PDF, DOCX, or TXT file to generate a summary.</p>
+    </div>
+
+    <div class="summarizer-layout">
+      <!-- Upload Panel -->
+      <div class="card input-panel">
+        <div class="upload-zone" id="uploadZone">
+          <div class="upload-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+          <h3>Drag & Drop your file here</h3>
+          <p>or click to browse files</p>
+          <span class="upload-hint">Supports PDF, DOCX, TXT — max 16 MB</span>
+          <input type="file" id="fileInput" accept=".pdf,.docx,.txt" hidden />
+        </div>
+
+        <div class="file-info" id="fileInfo" style="display:none">
+          <div class="file-badge">
+            <i class="fas fa-file" id="fileIcon"></i>
+            <div>
+              <span class="file-name" id="fileName">—</span>
+              <span class="file-size" id="fileSize">—</span>
+            </div>
+            <button class="icon-btn danger" id="removeFileBtn" title="Remove file"><i class="fas fa-times"></i></button>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <div class="length-selector">
+            <label><i class="fas fa-ruler"></i> Summary Length:</label>
+            <div class="length-btns">
+              <button class="length-btn doc-len" data-length="short">Short</button>
+              <button class="length-btn doc-len active" data-length="medium">Medium</button>
+              <button class="length-btn doc-len" data-length="long">Long</button>
+            </div>
+          </div>
+          <div class="action-btns">
+            <button class="btn btn-primary" id="summarizeDocBtn" disabled><i class="fas fa-magic"></i> Summarize</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Doc Output Panel -->
+      <div class="card output-panel" id="docOutputPanel" style="display:none">
+        <div class="panel-header">
+          <span><i class="fas fa-check-circle"></i> AI Summary</span>
+          <div class="output-actions">
+            <button class="icon-btn" id="copyDocBtn" title="Copy to clipboard"><i class="fas fa-copy"></i></button>
+            <button class="icon-btn" id="downloadDocBtn" title="Download as TXT"><i class="fas fa-download"></i></button>
+          </div>
+        </div>
+        <div class="summary-text" id="docSummaryOutput"></div>
+        <div class="stats-row">
+          <div class="stat-pill"><i class="fas fa-file-word"></i> Original: <strong id="docOrigWords">—</strong> words</div>
+          <div class="stat-pill"><i class="fas fa-compress-alt"></i> Summary: <strong id="docSumWords">—</strong> words</div>
+          <div class="stat-pill reduction"><i class="fas fa-chart-pie"></i> Reduced by <strong id="docReduction">—</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="docLoading" style="display:none">
+      <div class="loader-card">
+        <div class="spinner"></div>
+        <p>Extracting & summarizing document…</p>
+        <small>This may take a moment on first run</small>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────── HISTORY ─────────────────── -->
+  <section id="history" class="page-section">
+    <div class="page-header">
+      <h2><i class="fas fa-history"></i> Summary History</h2>
+      <p>Browse previously generated summaries.</p>
+    </div>
+
+    <div class="history-toolbar">
+      <span id="historyCount" class="history-count"></span>
+      <button class="btn btn-danger btn-sm" id="clearHistoryBtn"><i class="fas fa-trash"></i> Clear All</button>
+    </div>
+
+    <div id="historyList" class="history-list">
+      <div class="empty-state">
+        <i class="fas fa-clock-rotate-left"></i>
+        <p>No summaries yet. Generate one to see it here!</p>
+      </div>
+    </div>
+
+    <div class="pagination" id="pagination"></div>
+  </section>
+
+  <!-- ─────────────────── ABOUT ─────────────────── -->
+  <section id="about" class="page-section">
+    <div class="page-header">
+      <h2><i class="fas fa-info-circle"></i> About This Project</h2>
+      <p>B.Tech AI & ML Internship Project</p>
+    </div>
+
+    <div class="about-grid">
+      <div class="card about-card">
+        <div class="about-icon"><i class="fas fa-graduation-cap"></i></div>
+        <h3>Project Purpose</h3>
+        <p>Developed as a B.Tech Artificial Intelligence & Machine Learning internship project. This application demonstrates real-world NLP, deep learning, and full-stack web development skills.</p>
+      </div>
+      <div class="card about-card">
+        <div class="about-icon"><i class="fas fa-brain"></i></div>
+        <h3>AI Model</h3>
+        <p>Uses <strong>Facebook BART-Large-CNN</strong> — a state-of-the-art abstractive summarization model trained on news articles. Supports chunking for very long documents.</p>
+      </div>
+      <div class="card about-card">
+        <div class="about-icon"><i class="fas fa-layer-group"></i></div>
+        <h3>Technology Stack</h3>
+        <ul class="tech-list">
+          <li><i class="fab fa-python"></i> Python + Flask (Backend)</li>
+          <li><i class="fas fa-robot"></i> Hugging Face Transformers</li>
+          <li><i class="fas fa-language"></i> NLTK (NLP Processing)</li>
+          <li><i class="fab fa-html5"></i> HTML5 / CSS3 / JavaScript</li>
+          <li><i class="fas fa-database"></i> SQLite (History Storage)</li>
+        </ul>
+      </div>
+      <div class="card about-card">
+        <div class="about-icon"><i class="fas fa-star"></i></div>
+        <h3>Key Features</h3>
+        <ul class="tech-list">
+          <li><i class="fas fa-check"></i> Abstractive Text Summarization</li>
+          <li><i class="fas fa-check"></i> PDF & DOCX File Upload</li>
+          <li><i class="fas fa-check"></i> Short / Medium / Long Lengths</li>
+          <li><i class="fas fa-check"></i> Summary History with SQLite</li>
+          <li><i class="fas fa-check"></i> Dark Mode &amp; Responsive UI</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card about-tech-banner">
+      <div class="tech-badges">
+        <span class="tech-badge"><i class="fab fa-python"></i> Python 3.10+</span>
+        <span class="tech-badge"><i class="fas fa-flask"></i> Flask</span>
+        <span class="tech-badge"><i class="fas fa-robot"></i> Transformers</span>
+        <span class="tech-badge"><i class="fas fa-language"></i> NLTK</span>
+        <span class="tech-badge"><i class="fas fa-file-pdf"></i> PyPDF2</span>
+        <span class="tech-badge"><i class="fas fa-file-word"></i> python-docx</span>
+        <span class="tech-badge"><i class="fas fa-database"></i> SQLite</span>
+        <span class="tech-badge"><i class="fab fa-html5"></i> HTML5</span>
+        <span class="tech-badge"><i class="fab fa-css3-alt"></i> CSS3</span>
+        <span class="tech-badge"><i class="fab fa-js"></i> JavaScript</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ═══════════════════════════ TOAST NOTIFICATION ════════════════════════ -->
+<div class="toast" id="toast"></div>
+
+<!-- App JS -->
+<script src="/static/js/app.js"></script>
+</body>
+</html>

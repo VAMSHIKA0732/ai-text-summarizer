@@ -1,0 +1,49 @@
+# ── Python ──────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg
+*.egg-info/
+.eggs/
+dist/
+build/
+*.whl
+
+# ── Virtual environments ─────────────────────────────────
+venv/
+.venv/
+env/
+ENV/
+
+# ── Environment variables ────────────────────────────────
+.env
+.env.*
+*.env
+
+# ── Database ─────────────────────────────────────────────
+database/*.db
+database/*.sqlite
+database/*.sqlite3
+
+# ── Uploaded files ───────────────────────────────────────
+uploads/*
+!uploads/.gitkeep
+
+# ── HuggingFace model cache ──────────────────────────────
+models/
+.cache/
+~/.cache/huggingface/
+
+# ── OS / editor ──────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
+*.iml
+
+# ── Logs ─────────────────────────────────────────────────
+*.log
+logs/
